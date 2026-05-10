@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>Smart Trip Budget Manager</title>
+
+  <!-- CHART JS -->
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+
+    body{
+      background:#eef2ff;
+      padding:20px;
+    }
+
+    .container{
+      max-width:1200px;
+      margin:auto;
+    }
+
+    h1{
+      text-align:center;
+      color:#1e3a8a;
+      margin-bottom:10px;
+    }
+
+    .subtitle{
+      text-align:center;
+      color:#555;
+      margin-bottom:30px;
+    }
+
+    .top-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:20px;
+      margin-bottom:30px;
+    }
+
+    .card{
+      background:white;
+      padding:20px;
+      border-radius:15px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    .card h3{
+      color:#666;
+      margin-bottom:10px;
+    }
+
+    .card p{
+      font-size:28px;
+      font-weight:bold;
+      color:#1e3a8a;
+    }
+
+    .section{
+      background:white;
+      padding:20px;
+      border-radius:15px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.08);
+      margin-bottom:30px;
+    }
+
+    .section h2{
+      margin-bottom:20px;
+      color:#1e3a8a;
+    }
+
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:15px;
+    }
+
+    input,
+    select,
+    button{
+      padding:12px;
+      border-radius:10px;
+      border:1px solid #ccc;
+      font-size:16px;
+    }
+
+    button{
+      background:#1e3a8a;
+      color:white;
+      border:none;
+      cursor:pointer;
+      transition:0.3s;
+    }
+
+    button:hover{
+      background:#2563eb;
+    }
+
+    .charts{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(350px,1fr));
+      gap:20px;
+      margin-bottom:30px;
+    }
+
+    .chart-box{
+      background:white;
+      padding:20px;
+      border-radius:15px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:20px;
+    }
+
+    th{
+      background:#1e3a8a;
+      color:white;
+    }
+
+    th,
+    td{
+      padding:14px;
+      text-align:center;
+      border-bottom:1px solid #ddd;
+    }
+
+    .alert{
+      margin-top:20px;
+      padding:15px;
+      border-radius:10px;
+      font-weight:bold;
+      display:none;
+    }
+
+    .danger{
+      background:#fee2e2;
+      color:#dc2626;
+    }
+
+    .safe{
+      background:#dcfce7;
+      color:#15803d;
+    }
+
+    .analytics{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:20px;
+      margin-top:20px;
+    }
+
+    .analytics-card{
+      background:#f8fafc;
+      padding:20px;
+      border-radius:12px;
+      border-left:5px solid #1e3a8a;
+    }
+
+    .analytics-card h3{
+      margin-bottom:10px;
+      color:#555;
+    }
+
+    .analytics-card p{
+      font-size:22px;
+      font-weight:bold;
+      color:#1e3a8a;
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Smart Trip Budget Manager</h1>
+
+  <p class="subtitle">
+    Dynamic Travel Budget Tracker for Odoo Hackathon
+  </p>
+
+  <!-- TOP SUMMARY -->
+
+  <div class="top-grid">
+
+    <div class="card">
+      <h3>Total Budget</h3>
+      <p id="budgetAmount">₹0</p>
+    </div>
+
+    <div class="card">
+      <h3>Total Spent</h3>
+      <p id="spentAmount">₹0</p>
+    </div>
+
+    <div class="card">
+      <h3>Remaining Budget</h3>
+      <p id="remainingAmount">₹0</p>
+    </div>
+
+    <div class="card">
+      <h3>Average / Day</h3>
+      <p id="averageAmount">₹0</p>
+    </div>
+
+  </div>
+
+  <!-- BUDGET SECTION -->
+
+  <div class="section">
+
+    <h2>Set Budget</h2>
+
+    <div class="form-grid">
+
+      <input
+        type="number"
+        id="setBudgetInput"
+        placeholder="Enter Total Budget">
+
+      <button onclick="setBudget()">
+        Set Budget
+      </button>
+
+      <button onclick="clearBudgetPrice()">
+        Clear Budget
+      </button>
+
+      <button onclick="resetAllData()">
+        Reset All
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- ADD EXPENSE -->
+
+  <div class="section">
+
+    <h2>Add Expense</h2>
+
+    <div class="form-grid">
+
+      <input
+        type="text"
+        id="expenseName"
+        placeholder="Expense Name">
+
+      <select id="category">
+
+        <option>Transport</option>
+        <option>Stay</option>
+        <option>Meals</option>
+        <option>Activities</option>
+
+      </select>
+
+      <input
+        type="number"
+        id="amount"
+        placeholder="Expense Amount">
+
+      <input
+        type="number"
+        id="day"
+        placeholder="Trip Day">
+
+      <button onclick="addExpense()">
+        Add Expense
+      </button>
+
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+  </div>
+
+  <!-- CHARTS -->
+
+  <div class="charts">
+
+    <div class="chart-box">
+
+      <h2>Expense Breakdown</h2>
+
+      <canvas id="pieChart"></canvas>
+
+    </div>
+
+    <div class="chart-box">
+
+      <h2>Daily Expenses</h2>
+
+      <canvas id="barChart"></canvas>
+
+    </div>
+
+  </div>
+
+  <!-- ANALYTICS -->
+
+  <div class="section">
+
+    <h2>Trip Analytics</h2>
+
+    <div class="analytics">
+
+      <div class="analytics-card">
+        <h3>Highest Spending Day</h3>
+        <p id="highestDay">-</p>
+      </div>
+
+      <div class="analytics-card">
+        <h3>Highest Expense Category</h3>
+        <p id="highestCategory">-</p>
+      </div>
+
+      <div class="analytics-card">
+        <h3>Budget Usage</h3>
+        <p id="budgetUsage">0%</p>
+      </div>
+
+      <div class="analytics-card">
+        <h3>Savings</h3>
+        <p id="savings">₹0</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- TABLE -->
+
+  <div class="section">
+
+    <h2>Expense History</h2>
+
+    <table>
+
+      <thead>
+
+        <tr>
+          <th>Expense</th>
+          <th>Category</th>
+          <th>Amount</th>
+          <th>Day</th>
+        </tr>
+
+      </thead>
+
+      <tbody id="expenseTable"></tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+<script>
+
+  // VARIABLES
+
+  let totalBudget = 0;
+
+  let totalSpent = 0;
+
+  let budgetFixed = false;
+
+  let categoryTotals = {
+
+    Transport: 0,
+    Stay: 0,
+    Meals: 0,
+    Activities: 0
+
+  };
+
+  let dailyExpenses = {};
+
+  // PIE CHART
+
+  const pieChart = new Chart(
+    document.getElementById('pieChart'),
+    {
+
+      type: 'pie',
+
+      data: {
+
+        labels: [
+          'Transport',
+          'Stay',
+          'Meals',
+          'Activities'
+        ],
+
+        datasets: [{
+
+          data: [0,0,0,0],
+
+          backgroundColor: [
+            '#2563eb',
+            '#10b981',
+            '#f59e0b',
+            '#ef4444'
+          ]
+
+        }]
+
+      }
+
+    }
+  );
+
+  // BAR CHART
+
+  const barChart = new Chart(
+    document.getElementById('barChart'),
+    {
+
+      type: 'bar',
+
+      data: {
+
+        labels: [],
+
+        datasets: [{
+
+          label: 'Expense ₹',
+
+          data: [],
+
+          backgroundColor:'#1e3a8a'
+
+        }]
+
+      },
+
+      options: {
+
+        scales: {
+
+          y: {
+
+            beginAtZero:true
+
+          }
+
+        }
+
+      }
+
+    }
+  );
+
+  // SET BUDGET
+
+  function setBudget(){
+
+    const budgetValue =
+      parseInt(
+        document.getElementById('setBudgetInput').value
+      );
+
+    if(!budgetValue || budgetValue <= 0){
+
+      alert("Please Enter Valid Budget");
+      return;
+
+    }
+
+    totalBudget = budgetValue;
+
+    budgetFixed = true;
+
+    document.getElementById('budgetAmount').innerText =
+      `₹${totalBudget}`;
+
+    document.getElementById('remainingAmount').innerText =
+      `₹${totalBudget - totalSpent}`;
+
+    document.getElementById('savings').innerText =
+      `₹${totalBudget - totalSpent}`;
+
+    document.getElementById('setBudgetInput').disabled = true;
+
+    alert("Budget Fixed Successfully");
+
+  }
+
+  // CLEAR ONLY BUDGET
+
+  function clearBudgetPrice(){
+
+    totalBudget = 0;
+
+    budgetFixed = false;
+
+    document.getElementById('budgetAmount').innerText = "₹0";
+
+    document.getElementById('remainingAmount').innerText =
+      `₹${0 - totalSpent}`;
+
+    document.getElementById('savings').innerText = "₹0";
+
+    document.getElementById('budgetUsage').innerText = "0%";
+
+    document.getElementById('setBudgetInput').disabled = false;
+
+    document.getElementById('setBudgetInput').value = "";
+
+    alert("Budget Cleared");
+
+  }
+
+  // ADD EXPENSE
+
+  function addExpense(){
+
+    if(!budgetFixed){
+
+      alert("Please Set Budget First");
+      return;
+
+    }
+
+    const name =
+      document.getElementById('expenseName').value;
+
+    const category =
+      document.getElementById('category').value;
+
+    const amount =
+      parseInt(
+        document.getElementById('amount').value
+      );
+
+    const day =
+      parseInt(
+        document.getElementById('day').value
+      );
+
+    if(!name || !amount || !day){
+
+      alert("Please Fill All Fields");
+      return;
+
+    }
+
+    // UPDATE TOTAL
+
+    totalSpent += amount;
+
+    // CATEGORY TOTAL
+
+    categoryTotals[category] += amount;
+
+    // DAILY TOTAL
+
+    if(dailyExpenses[day]){
+
+      dailyExpenses[day] += amount;
+
+    } else {
+
+      dailyExpenses[day] = amount;
+
+    }
+
+    // ADD TABLE ROW
+
+    const row = `
+
+      <tr>
+
+        <td>${name}</td>
+
+        <td>${category}</td>
+
+        <td>₹${amount}</td>
+
+        <td>Day ${day}</td>
+
+      </tr>
+
+    `;
+
+    document.getElementById('expenseTable').innerHTML += row;
+
+    // UPDATE SUMMARY
+
+    document.getElementById('spentAmount').innerText =
+      `₹${totalSpent}`;
+
+    document.getElementById('remainingAmount').innerText =
+      `₹${totalBudget - totalSpent}`;
+
+    // AVERAGE
+
+    const avg =
+      Math.round(
+        totalSpent /
+        Object.keys(dailyExpenses).length
+      );
+
+    document.getElementById('averageAmount').innerText =
+      `₹${avg}`;
+
+    // UPDATE PIE CHART
+
+    pieChart.data.datasets[0].data = [
+
+      categoryTotals.Transport,
+      categoryTotals.Stay,
+      categoryTotals.Meals,
+      categoryTotals.Activities
+
+    ];
+
+    pieChart.update();
+
+    // UPDATE BAR CHART
+
+    barChart.data.labels =
+      Object.keys(dailyExpenses)
+      .map(day => `Day ${day}`);
+
+    barChart.data.datasets[0].data =
+      Object.values(dailyExpenses);
+
+    barChart.update();
+
+    // ALERT SYSTEM
+
+    const alertBox =
+      document.getElementById('alertBox');
+
+    if(totalSpent > totalBudget){
+
+      alertBox.style.display = "block";
+
+      alertBox.className =
+        "alert danger";
+
+      alertBox.innerHTML =
+        `⚠ Budget Exceeded by ₹${totalSpent - totalBudget}`;
+
+    } else {
+
+      alertBox.style.display = "block";
+
+      alertBox.className =
+        "alert safe";
+
+      alertBox.innerHTML =
+        `✅ Budget Safe. Remaining ₹${totalBudget - totalSpent}`;
+
+    }
+
+    // ANALYTICS
+
+    updateAnalytics();
+
+    // CLEAR INPUTS
+
+    document.getElementById('expenseName').value = "";
+
+    document.getElementById('amount').value = "";
+
+    document.getElementById('day').value = "";
+
+  }
+
+  // UPDATE ANALYTICS
+
+  function updateAnalytics(){
+
+    // HIGHEST DAY
+
+    let highestDay = "";
+
+    let highestValue = 0;
+
+    for(let day in dailyExpenses){
+
+      if(dailyExpenses[day] > highestValue){
+
+        highestValue = dailyExpenses[day];
+
+        highestDay =
+          `Day ${day} - ₹${highestValue}`;
+
+      }
+
+    }
+
+    document.getElementById('highestDay').innerText =
+      highestDay;
+
+    // HIGHEST CATEGORY
+
+    let maxCategory = "";
+
+    let maxValue = 0;
+
+    for(let category in categoryTotals){
+
+      if(categoryTotals[category] > maxValue){
+
+        maxValue = categoryTotals[category];
+
+        maxCategory =
+          `${category} - ₹${maxValue}`;
+
+      }
+
+    }
+
+    document.getElementById('highestCategory').innerText =
+      maxCategory;
+
+    // BUDGET USAGE
+
+    const usage =
+      ((totalSpent / totalBudget) * 100).toFixed(1);
+
+    document.getElementById('budgetUsage').innerText =
+      `${usage}%`;
+
+    // SAVINGS
+
+    document.getElementById('savings').innerText =
+      `₹${totalBudget - totalSpent}`;
+
+  }
+
+  // RESET ALL DATA
+
+  function resetAllData(){
+
+    // RESET VARIABLES
+
+    totalBudget = 0;
+
+    totalSpent = 0;
+
+    budgetFixed = false;
+
+    categoryTotals = {
+
+      Transport: 0,
+      Stay: 0,
+      Meals: 0,
+      Activities: 0
+
+    };
+
+    dailyExpenses = {};
+
+    // RESET CARDS
+
+    document.getElementById('budgetAmount').innerText = "₹0";
+
+    document.getElementById('spentAmount').innerText = "₹0";
+
+    document.getElementById('remainingAmount').innerText = "₹0";
+
+    document.getElementById('averageAmount').innerText = "₹0";
+
+    document.getElementById('budgetUsage').innerText = "0%";
+
+    document.getElementById('savings').innerText = "₹0";
+
+    document.getElementById('highestDay').innerText = "-";
+
+    document.getElementById('highestCategory').innerText = "-";
+
+    // ENABLE INPUT
+
+    document.getElementById('setBudgetInput').disabled = false;
+
+    // CLEAR INPUTS
+
+    document.getElementById('setBudgetInput').value = "";
+
+    document.getElementById('expenseName').value = "";
+
+    document.getElementById('amount').value = "";
+
+    document.getElementById('day').value = "";
+
+    // CLEAR TABLE
+
+    document.getElementById('expenseTable').innerHTML = "";
+
+    // CLEAR ALERT
+
+    document.getElementById('alertBox').style.display = "none";
+
+    // RESET PIE CHART
+
+    pieChart.data.datasets[0].data = [0,0,0,0];
+
+    pieChart.update();
+
+    // RESET BAR CHART
+
+    barChart.data.labels = [];
+
+    barChart.data.datasets[0].data = [];
+
+    barChart.update();
+
+    alert("All Data Reset Successfully");
+
+  }
+
+</script>
+
+</body>
+</html>
